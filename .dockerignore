@@ -3,6 +3,11 @@ __pycache__/
 .venv/
 .git/
 .env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 .pytest_cache/
 **/tests/__pycache__/
 node_modules/

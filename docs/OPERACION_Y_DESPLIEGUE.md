@@ -34,6 +34,33 @@ La interfaz local queda en `http://127.0.0.1:3000`; la API en
 respectivamente, el proceso y la conexión a la base. El puerto host de MySQL es 3307 por
 defecto. La URL para el navegador se configura mediante `REACT_APP_API_URL`.
 
+## Despliegue en Render
+
+El servicio Docker del backend debe usar el repositorio `mateus2041/financiero`, con
+**Root Directory** vacío (raíz del repositorio), **Dockerfile Path**
+`Backend/Dockerfile` y **Docker Build Context** `.`. El contexto es la raíz porque el Dockerfile
+copia `Backend/requirements.lock` y `Backend/`; no configures `Backend` como contexto. Deja
+**Start Command** vacío para que Render ejecute el `CMD` de la imagen. Uvicorn escucha en
+`0.0.0.0` y usa `PORT` de Render, con `8000` como valor local predeterminado.
+
+Configura en el servicio las variables `APP_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`,
+`DB_PASSWORD`, `DB_NAME` y `JWT_SECRET_KEY` con los datos del proveedor MySQL. Usa el host y
+puerto de conexión accesibles desde Render, no el hostname local `db`; `JWT_SECRET_KEY` debe
+tener al menos 32 bytes. `CORS_ALLOWED_ORIGINS` (o `CORS_ORIGINS`) debe contener el origen
+concreto del sitio estático, sin comodines.
+
+Configura `EMAIL_USER`, `EMAIL_PASS`, `MAIL_SERVER` y `MAIL_PORT` si se habilita el correo.
+`LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL` configuran el proveedor de IA; el código incluye
+valores predeterminados para URL y modelo, mientras que la clave solo se necesita para usar
+ese proveedor. `ASESOR_REGISTRATION_CODE` es opcional. Añade secretos solo en el panel de
+Render; no subas `.env`. El `.dockerignore` excluye archivos `.env` del contexto de construcción.
+
+El frontend React se despliega como un **Static Site** independiente: mismo repositorio,
+**Root Directory** `Frontend`, comando de build `npm ci && npm run build`, directorio publicado
+`build`, y `REACT_APP_API_URL` apuntando a la URL pública del backend. Añade el origen público
+del frontend a `CORS_ALLOWED_ORIGINS` en el backend. No uses el Dockerfile de backend para el
+sitio estático.
+
 ## Esquema y migraciones
 
 Después de que MySQL esté saludable, Compose ejecuta `alembic upgrade head` antes de iniciar la
