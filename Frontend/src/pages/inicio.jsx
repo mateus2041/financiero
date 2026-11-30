@@ -11,6 +11,7 @@ function Home() {
   const [chatAbierto, setChatAbierto] = useState(false);
   const [politicaActiva, setPoliticaActiva] = useState(null);
   const [categoriaActiva, setCategoriaActiva] = useState("Todas");
+  const [busqueda, setBusqueda] = useState("");
 
   const politicas = [
     {
@@ -269,7 +270,23 @@ function Home() {
 
   const categorias = ["Todas", ...new Set(politicas.map((politica) => politica.categoria))];
   const politicasFiltradas = politicas.filter((politica) => {
-    return categoriaActiva === "Todas" || politica.categoria === categoriaActiva;
+    const coincideCategoria =
+      categoriaActiva === "Todas" || politica.categoria === categoriaActiva;
+    const textoBusqueda = busqueda.trim().toLowerCase();
+    const coincideBusqueda =
+      textoBusqueda === "" ||
+      [
+        politica.nombre,
+        politica.categoria,
+        politica.descripcion,
+        politica.objetivo,
+        politica.normativa.join(" "),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(textoBusqueda);
+
+    return coincideCategoria && coincideBusqueda;
   });
 
   useEffect(() => {
@@ -435,6 +452,30 @@ function Home() {
           <div>
             <p className="home-politicas-eyebrow">Consulta normativa y buenas prácticas</p>
             <h2 id="titulo-politicas">Políticas y Seguridad Financiera</h2>
+          </div>
+        </div>
+
+        <div className="home-politicas-buscador">
+          <label htmlFor="busqueda-politicas">Buscar políticas</label>
+          <div className="home-politicas-buscador-campo">
+            <span aria-hidden="true">🔍</span>
+            <input
+              id="busqueda-politicas"
+              type="search"
+              value={busqueda}
+              onChange={(event) => setBusqueda(event.target.value)}
+              placeholder="Escribe el tema, categoría o normativa..."
+              autoComplete="off"
+            />
+            {busqueda && (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setBusqueda("")}
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
 
