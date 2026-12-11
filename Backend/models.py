@@ -237,7 +237,7 @@ class Administrador(Base):
     )
 
     codigo_administrador = Column(
-        String(30),
+        String(255),
         nullable=False,
         unique=True
     )

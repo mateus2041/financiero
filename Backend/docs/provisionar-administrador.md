@@ -17,6 +17,16 @@ cancela o falla la validación. No incluyas documentos ni códigos en argumentos
 variables del repositorio, capturas, logs o commits. No lo ejecutes contra producción hasta
 confirmar que la consola apunta a la base correcta.
 
+Los códigos nuevos se almacenan como hashes Argon2. Los códigos de texto plano existentes
+siguen siendo válidos y se convierten a hash al iniciar sesión correctamente. Antes de desplegar
+esta versión, aplica la migración que amplía la columna:
+
+```powershell
+python -m alembic -c Backend/alembic.ini upgrade head
+```
+
+No reduzcas manualmente la columna ni insertes hashes truncados.
+
 ## Render sin acceso a Shell
 
 El bootstrap por variables solo se activa cuando están configuradas **ambas** variables en el

@@ -72,6 +72,9 @@ def test_esquemas_login_y_actualizacion_validan_campos():
     with pytest.raises(ValidationError):
         UsuarioLoginSchema(documento="1234567890", password="Segura123", rol="administrador")
 
+    with pytest.raises(ValidationError):
+        AdministradorLoginSchema(documento="DOC123", codigo_administrador="ADM-1")
+
 
 def test_esquemas_cuenta_transaccion_y_transferencia_rechazan_montos_invalidos():
     with pytest.raises(ValidationError):

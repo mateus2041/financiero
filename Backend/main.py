@@ -120,6 +120,7 @@ class NuevaTarjeta(BaseModel):
 
 
 from Backend.ai.router import router as ia_router
+from Backend.admin_auth import admin_code_is_hashed, find_admin_by_code
 from Backend.models import (
     Usuario,
     TipoDocumento,
@@ -1503,9 +1504,7 @@ def administrador_login(
             detail="Ingrese el número de documento y el código de administrador"
         )
 
-    administrador = db.query(Administrador).filter(
-        Administrador.codigo_administrador == codigo_administrador
-    ).first()
+    administrador = find_admin_by_code(db, codigo_administrador)
 
     if not administrador:
         raise HTTPException(
@@ -1529,11 +1528,15 @@ def administrador_login(
             detail="El usuario no tiene el rol de administrador"
         )
 
-    if usuario.documento != documento:
+    if str(usuario.documento or "").strip() != documento:
         raise HTTPException(
             status_code=401,
             detail="El documento no corresponde al administrador"
         )
+
+    if not admin_code_is_hashed(administrador.codigo_administrador):
+        administrador.codigo_administrador = hash_password(codigo_administrador)
+        db.commit()
 
     if not usuario.email:
         raise HTTPException(
@@ -3904,9 +3907,7 @@ def administrador_actualizar_tipo_operacion(
         )
 
     codigo = datos.codigo_autorizacion.strip()
-    codigo_administrador = db.query(Administrador).filter(
-        Administrador.codigo_administrador == codigo
-    ).first()
+    codigo_administrador = find_admin_by_code(db, codigo)
     codigo_asesor = db.execute(
         text(
             """
@@ -3957,9 +3958,7 @@ def administrador_actualizar_ultimos_digitos(
     db: Session = Depends(get_db)
 ):
     codigo = datos.codigo_autorizacion.strip()
-    codigo_administrador = db.query(Administrador).filter(
-        Administrador.codigo_administrador == codigo
-    ).first()
+    codigo_administrador = find_admin_by_code(db, codigo)
     codigo_asesor = db.execute(
         text(
             """
@@ -4048,9 +4047,7 @@ def autorizar_edicion_tipo_operacion(
         )
 
     codigo = datos.codigo_autorizacion.strip()
-    codigo_administrador = db.query(Administrador).filter(
-        Administrador.codigo_administrador == codigo
-    ).first()
+    codigo_administrador = find_admin_by_code(db, codigo)
     codigo_asesor = db.execute(
         text(
             """
@@ -4095,9 +4092,7 @@ def autorizar_edicion_ultimos_digitos(
         )
 
     codigo = datos.codigo_autorizacion.strip()
-    codigo_administrador = db.query(Administrador).filter(
-        Administrador.codigo_administrador == codigo
-    ).first()
+    codigo_administrador = find_admin_by_code(db, codigo)
     codigo_asesor = db.execute(
         text(
             """

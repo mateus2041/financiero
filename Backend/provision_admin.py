@@ -5,8 +5,10 @@ from getpass import getpass
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from Backend.admin_auth import find_admin_by_code
 from Backend.database.database import SessionLocal
 from Backend.models import Administrador, Usuario
+from Backend.security import hash_password
 
 
 class AdminProvisioningError(ValueError):
@@ -50,11 +52,7 @@ def provision_admin(db: Session, documento: str, codigo: str) -> None:
             "El usuario debe tener un correo registrado para recibir el código de acceso."
         )
 
-    propietario_codigo = (
-        db.query(Administrador)
-        .filter(Administrador.codigo_administrador == codigo)
-        .one_or_none()
-    )
+    propietario_codigo = find_admin_by_code(db, codigo)
     if (
         propietario_codigo is not None
         and propietario_codigo.id_usuario != usuario.id_usuario
@@ -72,11 +70,11 @@ def provision_admin(db: Session, documento: str, codigo: str) -> None:
         db.add(
             Administrador(
                 id_usuario=usuario.id_usuario,
-                codigo_administrador=codigo,
+                codigo_administrador=hash_password(codigo),
             )
         )
     else:
-        administrador.codigo_administrador = codigo
+        administrador.codigo_administrador = hash_password(codigo)
 
     usuario.rol = "administrador"
     try:

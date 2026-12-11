@@ -55,7 +55,7 @@ class AsesorLoginSchema(SchemaBase):
 
 
 class AdministradorLoginSchema(SchemaBase):
-    documento: str = Field(min_length=1, max_length=50)
+    documento: str = Field(min_length=1, max_length=50, pattern=r"^\d+$")
     codigo_administrador: str = Field(min_length=1, max_length=30)
 
 

@@ -12,6 +12,7 @@ from Backend.provision_admin import (
     provision_admin,
     provision_configured_admin,
 )
+from Backend.security import check_password
 
 
 @pytest.fixture
@@ -50,7 +51,8 @@ def test_provisioned_admin_can_start_login(db, monkeypatch):
         .one()
     )
     assert usuario.rol == "administrador"
-    assert administrador.codigo_administrador == "CODIGO-NUEVO"
+    assert administrador.codigo_administrador != "CODIGO-NUEVO"
+    assert check_password("CODIGO-NUEVO", administrador.codigo_administrador)
 
     monkeypatch.setitem(main.app.dependency_overrides, main.get_db, lambda: db)
     monkeypatch.setattr(main, "enviar_correo", lambda *_: True)
@@ -66,6 +68,111 @@ def test_provisioned_admin_can_start_login(db, monkeypatch):
     assert response.status_code == 200
     assert response.json()["usuario"]["rol"] == "administrador"
     assert response.json()["challenge_id"]
+
+    verified = TestClient(main.app).post(
+        "/verificar-login",
+        json={"challenge_id": response.json()["challenge_id"], "codigo": "1234"},
+    )
+    assert verified.status_code == 200
+    assert verified.json()["token"]
+
+    client = TestClient(main.app)
+    access_headers = {
+        "Authorization": f"Bearer {verified.json()['token']}",
+    }
+    permitted = client.get(
+        "/administradores/estadisticas",
+        headers=access_headers,
+    )
+    assert permitted.status_code == 200
+
+    regular_user = Usuario(
+        nombre="Usuario Normal",
+        email="usuario@example.com",
+        documento="2222222222",
+        password="hash",
+        rol="usuario",
+    )
+    db.add(regular_user)
+    db.commit()
+    denied = client.get(
+        "/administradores/estadisticas",
+        headers={
+            "Authorization": f"Bearer {main.generate_token(regular_user.id_usuario)}",
+        },
+    )
+    assert denied.status_code == 403
+
+
+def test_admin_login_rejects_invalid_code_and_unknown_document(db, monkeypatch):
+    usuario = Usuario(
+        nombre="Admin Inicial",
+        email="admin@example.com",
+        documento="1234567890",
+        password="hash",
+        rol="usuario",
+    )
+    db.add(usuario)
+    db.commit()
+    provision_admin(db, usuario.documento, "CODIGO-VALIDO")
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, lambda: db)
+    monkeypatch.setattr(main, "enviar_correo", lambda *_: True)
+    client = TestClient(main.app)
+
+    codigo_incorrecto = client.post(
+        "/administrador-login",
+        json={
+            "documento": usuario.documento,
+            "codigo_administrador": "CODIGO-INCORRECTO",
+        },
+    )
+    documento_inexistente = client.post(
+        "/administrador-login",
+        json={
+            "documento": "9999999999",
+            "codigo_administrador": "CODIGO-VALIDO",
+        },
+    )
+
+    assert codigo_incorrecto.status_code == 401
+    assert codigo_incorrecto.json()["detail"] == "Código de administrador inválido"
+    assert documento_inexistente.status_code == 401
+    assert documento_inexistente.json()["detail"] == (
+        "El documento no corresponde al administrador"
+    )
+
+
+def test_legacy_admin_code_is_verified_and_rehashed_after_login(db, monkeypatch):
+    usuario = Usuario(
+        nombre="Admin Existente",
+        email="admin@example.com",
+        documento="1234567890",
+        password="hash",
+        rol="administrador",
+    )
+    db.add(usuario)
+    db.commit()
+    administrador = Administrador(
+        id_usuario=usuario.id_usuario,
+        codigo_administrador="CODIGO-LEGACY",
+    )
+    db.add(administrador)
+    db.commit()
+
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, lambda: db)
+    monkeypatch.setattr(main, "enviar_correo", lambda *_: True)
+    response = TestClient(main.app).post(
+        "/administrador-login",
+        json={
+            "documento": usuario.documento,
+            "codigo_administrador": "CODIGO-LEGACY",
+        },
+    )
+
+    db.refresh(administrador)
+    assert response.status_code == 200
+    assert administrador.codigo_administrador != "CODIGO-LEGACY"
+    assert check_password("CODIGO-LEGACY", administrador.codigo_administrador)
 
 
 def test_provision_admin_rejects_code_owned_by_another_user_without_changes(db):
@@ -136,13 +243,12 @@ def test_configured_bootstrap_provisions_admin_and_can_be_disabled(
     assert provision_configured_admin() is True
     db.refresh(usuario)
     assert usuario.rol == "administrador"
-    assert (
+    administrador = (
         db.query(Administrador)
         .filter(Administrador.id_usuario == usuario.id_usuario)
         .one()
-        .codigo_administrador
-        == "CODIGO-NUEVO"
     )
+    assert check_password("CODIGO-NUEVO", administrador.codigo_administrador)
 
     monkeypatch.delenv("ADMIN_BOOTSTRAP_DOCUMENTO")
     monkeypatch.delenv("ADMIN_BOOTSTRAP_CODE")

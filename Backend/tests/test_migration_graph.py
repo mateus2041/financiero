@@ -13,7 +13,10 @@ def test_alembic_migrations_have_a_single_head_and_safe_merge_order():
     location_table = script.get_revision("c6e4a8f3d209")
     location_seed = script.get_revision("e14b7a3d91c2")
 
-    assert script.get_heads() == ["e14b7a3d91c2"]
+    admin_code_hashing = script.get_revision("c71d8af0423b")
+
+    assert script.get_heads() == ["c71d8af0423b"]
+    assert admin_code_hashing.down_revision == "e14b7a3d91c2"
     assert merge.down_revision == (
         "a8c139d27e4f",
         "91d8b15c4a22",
