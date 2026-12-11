@@ -10,10 +10,18 @@ const isLoopbackHost = (hostname) =>
   hostname === "[::1]";
 
 const resolveApiBaseUrl = () => {
-  const configuredUrl =
-    process.env.REACT_APP_API_URL ||
-    `${window.location.protocol}//${window.location.hostname}:8000`;
-  const apiUrl = new URL(configuredUrl, window.location.origin);
+  const configuredUrl = process.env.REACT_APP_API_URL;
+  if (!configuredUrl && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Configura REACT_APP_API_URL con la URL HTTPS del backend antes de compilar para producción."
+    );
+  }
+
+  const apiUrl = new URL(
+    configuredUrl ||
+      `${window.location.protocol}//${window.location.hostname}:8000`,
+    window.location.origin
+  );
 
   if (
     (apiUrl.protocol !== "https:" &&
@@ -69,18 +77,6 @@ axios.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
-
-const historialOriginal = window.history.pushState.bind(window.history);
-let ultimaRutaValida = window.location.href;
-
-window.history.pushState = (estado, titulo, url) => {
-  historialOriginal(estado, titulo, url);
-  ultimaRutaValida = window.location.href;
-};
-
-window.addEventListener("popstate", () => {
-  historialOriginal(null, "", ultimaRutaValida);
-});
 
 const root = ReactDOM.createRoot(
   document.getElementById("root")

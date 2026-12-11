@@ -1,10 +1,30 @@
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker, declarative_base
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _build_connect_args(database_url: str, ssl_ca: str | None) -> dict[str, object]:
+    url = make_url(database_url)
+    if ssl_ca:
+        if url.get_backend_name() != "mysql":
+            raise RuntimeError("DB_SSL_CA solo aplica a conexiones MySQL.")
+        return {"ssl": {"ca": ssl_ca, "check_hostname": True}}
+
+    if (
+        url.get_backend_name() == "mysql"
+        and url.host
+        and url.host.endswith(".aivencloud.com")
+    ):
+        raise RuntimeError(
+            "DB_SSL_CA es obligatorio para verificar el certificado TLS de Aiven."
+        )
+
+    return {}
+
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -27,8 +47,11 @@ if not DATABASE_URL:
     else:
         DATABASE_URL = "sqlite:///./billetera.db"
 
+connect_args = _build_connect_args(DATABASE_URL, os.getenv("DB_SSL_CA"))
+
 engine = create_engine(
     DATABASE_URL,
+    connect_args=connect_args,
     echo=False,
     pool_pre_ping=True,
     pool_size=int(os.getenv("DB_POOL_SIZE", "5")),

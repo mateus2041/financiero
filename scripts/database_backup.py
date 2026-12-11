@@ -62,7 +62,8 @@ def create_backup(output_path=None):
                 with subprocess.Popen(
                     _database_command(
                         "mysqldump --single-transaction --quick "
-                        "--skip-lock-tables --no-tablespaces --add-drop-table"
+                        "--skip-lock-tables --no-tablespaces --add-drop-table "
+                        "--routines --triggers --events"
                     ),
                     cwd=ROOT,
                     stdout=subprocess.PIPE,

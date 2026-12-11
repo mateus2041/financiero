@@ -34,6 +34,62 @@ La interfaz local queda en `http://127.0.0.1:3000`; la API en
 respectivamente, el proceso y la conexión a la base. El puerto host de MySQL es 3307 por
 defecto. La URL para el navegador se configura mediante `REACT_APP_API_URL`.
 
+## Producción con Aiven y Render
+
+La configuración local de Compose no es una configuración de producción. En Aiven, crea la
+base `billetera` y un usuario de aplicación con permisos solo sobre esa base. Copia el hostname,
+puerto, usuario y contraseña desde la página de conexión del servicio; no uses el hostname
+interno `mysql` de Compose ni publiques credenciales en el repositorio.
+
+Descarga el certificado CA de Aiven y cárgalo en Render como un **Secret File**, por ejemplo
+`/etc/secrets/aiven-ca.pem`. Configura estas variables en el servicio de Render:
+
+| Variable | Valor |
+| --- | --- |
+| `DB_HOST` | Hostname del servicio MySQL de Aiven |
+| `DB_PORT` | Puerto de MySQL mostrado por Aiven |
+| `DB_USER` | Usuario de aplicación de Aiven |
+| `DB_PASSWORD` | Contraseña guardada como secreto en Render |
+| `DB_NAME` | `billetera` |
+| `DB_SSL_CA` | `/etc/secrets/aiven-ca.pem` |
+| `JWT_SECRET_KEY` | Secreto aleatorio de al menos 32 caracteres |
+| `CORS_ALLOWED_ORIGINS` | Origen HTTPS real del frontend, sin `*` |
+
+Con `DB_SSL_CA`, PyMySQL valida la cadena del certificado y el hostname TLS. El backend rechaza
+una conexión cuyo hostname termina en `.aivencloud.com` si no se configura esa CA. No guardes el
+contenido del certificado ni la contraseña en Git, `DATABASE_URL` en texto plano, logs o tickets.
+Restringe en Aiven las conexiones entrantes a las IP de salida que Render muestre para el servicio;
+no habilites acceso desde cualquier dirección.
+
+Configura el health check de Render en `/health/ready` para que valide la conexión MySQL además
+de la disponibilidad del proceso.
+
+La imagen del backend aplica `alembic upgrade head` antes de iniciar Uvicorn. El workflow de
+release existente despliega la imagen de GHCR a Render mediante `RENDER_DEPLOY_HOOK_URL` y
+verifica `PRODUCCION_URL`; ambas deben configurarse en el entorno protegido `produccion` de
+GitHub. Antes de importar una copia en Aiven, mantén la API sin desplegar o sin escrituras,
+verifica que la base destino esté vacía, restaura la copia y después ejecuta `alembic upgrade
+head`. No ejecutes `stamp head` ni restaures sobre una base con datos no respaldados.
+
+## Frontend Static Site en Render
+
+El Blueprint de la raíz, `render.yaml`, define el Static Site a partir del repositorio
+`mateus2041/financiero`, rama `main`, con `Frontend` como Root Directory. Usa `npm ci && npm run
+build`, publica `Frontend/build` y reescribe las rutas de navegación a `/index.html` para que
+las rutas de React Router también funcionen al abrirlas o actualizarlas directamente.
+
+Render debe recibir `REACT_APP_API_URL` como variable del entorno de build con la URL HTTPS
+pública de la API, sin credenciales ni secretos. Es una variable `REACT_APP_` y queda visible en
+el código descargado por el navegador; úsala solo para la dirección pública del backend. El
+repositorio y el `.env` local no contienen actualmente una URL pública del backend, por lo que
+hay que obtenerla del servicio de API antes del despliegue funcional.
+
+Después de crear el Static Site, configura en el servicio del backend
+`CORS_ALLOWED_ORIGINS` con el origen HTTPS exacto asignado por Render al frontend, sin ruta y
+sin comodines. Guarda los cambios y reinicia/repliega la API. El backend debe tener una URL
+HTTPS accesible desde el navegador; la configuración local `127.0.0.1:8000` no sirve en
+producción.
+
 ## Esquema y migraciones
 
 Después de que MySQL esté saludable, Compose ejecuta `alembic upgrade head` antes de iniciar la

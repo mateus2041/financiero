@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: financiero-frontend
+    repo: https://github.com/mateus2041/financiero.git
+    branch: main
+    runtime: static
+    rootDir: Frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./build
+    envVars:
+      - key: REACT_APP_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

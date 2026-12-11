@@ -27,4 +27,4 @@ EXPOSE 8000
 
 USER app
 
-CMD ["uvicorn", "Backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["sh", "-c", "alembic -c Backend/alembic.ini upgrade head && exec uvicorn Backend.main:app --host 0.0.0.0 --port 8000"]

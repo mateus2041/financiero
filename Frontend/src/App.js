@@ -183,6 +183,8 @@ function App() {
         path="/lista-asesores"
         element={<ListaAsesores />}
       />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

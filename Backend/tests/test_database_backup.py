@@ -8,6 +8,8 @@ from scripts.database_backup import create_backup, verify_backup
 
 
 def test_create_backup_compresses_dump_and_does_not_overwrite(tmp_path, monkeypatch):
+    commands = []
+
     class DumpProcess:
         args = ["docker", "compose", "exec", "db", "mysqldump"]
 
@@ -24,16 +26,20 @@ def test_create_backup_compresses_dump_and_does_not_overwrite(tmp_path, monkeypa
         def wait(self):
             return 0
 
-    monkeypatch.setattr(
-        backup_service.subprocess,
-        "Popen",
-        lambda *args, **kwargs: DumpProcess(),
-    )
+    def fake_popen(command, **kwargs):
+        commands.append(command)
+        return DumpProcess()
+
+    monkeypatch.setattr(backup_service.subprocess, "Popen", fake_popen)
     destination = tmp_path / "database.sql.gz"
 
     result = create_backup(destination)
 
     assert result == destination
+    assert all(
+        option in commands[0][-1]
+        for option in ("--routines", "--triggers", "--events")
+    )
     with gzip.open(result, "rb") as source:
         assert source.read() == b"-- synthetic database dump\n"
     with pytest.raises(FileExistsError):
