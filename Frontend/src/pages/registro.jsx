@@ -4,6 +4,7 @@ import Login from "./login";
 import Recuperacion from "./recuperacion";
 import "../styles/registro.css";
 import { validateEmail } from "../utils/helpers";
+import { API_CONFIG } from "../utils/constants";
 
 const obtenerMensajeError = (detalle) => {
   if (typeof detalle === "string") {
@@ -59,7 +60,7 @@ function Registro({ isModal = false, onClose }) {
   useEffect(() => {
     const cargarUbicaciones = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/ubicaciones");
+        const res = await fetch(`${API_CONFIG.BASE_URL}/ubicaciones`);
         if (!res.ok) {
           throw new Error("No fue posible cargar las ubicaciones");
         }
@@ -121,7 +122,7 @@ function Registro({ isModal = false, onClose }) {
 
     try {
       setRegistrando(true);
-      const res = await fetch("http://127.0.0.1:8000/register", {
+      const res = await fetch(`${API_CONFIG.BASE_URL}/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
