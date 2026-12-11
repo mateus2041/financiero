@@ -1,4 +1,5 @@
-from fastapi import FastAPI, Depends, HTTPException, Query
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 import secrets
 import os
@@ -11,6 +12,7 @@ from urllib.request import Request, urlopen
 import json
 import logging
 
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import case, func, or_, text
@@ -141,15 +143,24 @@ from Backend.security import (
     token_required,
     SECRET_KEY,
 )
+from Backend.provision_admin import provision_configured_admin
 
 
 # ==========================================================
 # APP
 # ==========================================================
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    provision_configured_admin()
+    yield
+
+
 app = FastAPI(
     title="Financiero API",
-    version=os.getenv("APP_VERSION", "1.0")
+    version=os.getenv("APP_VERSION", "1.0"),
+    lifespan=lifespan,
 )
 
 
