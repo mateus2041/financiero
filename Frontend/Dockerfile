@@ -17,6 +17,7 @@ USER node
 
 COPY --chown=node:node public ./public
 COPY --chown=node:node src ./src
+COPY --chown=node:node index.html vite.config.mjs ./
 
 EXPOSE 3000
 

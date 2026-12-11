@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from "vitest";
 import {
   formatCurrency,
   activateOnEnterOrSpace,
@@ -69,10 +70,10 @@ describe("validation helpers", () => {
   });
 
   test("activates keyboard controls only with Enter or Space", () => {
-    const action = jest.fn();
-    const enterEvent = { key: "Enter", preventDefault: jest.fn() };
-    const spaceEvent = { key: " ", preventDefault: jest.fn() };
-    const otherEvent = { key: "ArrowDown", preventDefault: jest.fn() };
+    const action = vi.fn();
+    const enterEvent = { key: "Enter", preventDefault: vi.fn() };
+    const spaceEvent = { key: " ", preventDefault: vi.fn() };
+    const otherEvent = { key: "ArrowDown", preventDefault: vi.fn() };
 
     activateOnEnterOrSpace(enterEvent, action);
     activateOnEnterOrSpace(spaceEvent, action);

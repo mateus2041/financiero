@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   crearMensajeAdmin,
   normalizarMensajesAdmin,
@@ -9,7 +10,7 @@ describe("admin message storage normalization", () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   test("normalizes names and message text from untrusted browser storage", () => {
@@ -35,7 +36,7 @@ describe("admin message storage normalization", () => {
   });
 
   test("uses each message index when generating fallback identifiers", () => {
-    jest.spyOn(Date, "now").mockReturnValue(100);
+    vi.spyOn(Date, "now").mockReturnValue(100);
 
     expect(normalizarMensajesAdmin([{}, {}]).map(({ id }) => id)).toEqual([
       100,

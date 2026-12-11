@@ -1,9 +1,10 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Login from "./login";
 
-jest.mock("react-router-dom", () => ({
-  useNavigate: () => jest.fn(),
+vi.mock("react-router-dom", () => ({
+  useNavigate: () => vi.fn(),
 }));
 
 describe("administrator login attempt limit", () => {
@@ -13,9 +14,9 @@ describe("administrator login attempt limit", () => {
 
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     originalFetch = global.fetch;
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 401,
       json: async () => ({ detail: "Código de administrador inválido" }),
@@ -32,7 +33,7 @@ describe("administrator login attempt limit", () => {
     act(() => root.unmount());
     container.remove();
     global.fetch = originalFetch;
-    jest.useRealTimers();
+    vi.useRealTimers();
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
 
@@ -77,7 +78,7 @@ describe("administrator login attempt limit", () => {
     expect(container.querySelector("#codigo-administrador").disabled).toBe(true);
 
     act(() => {
-      jest.advanceTimersByTime(30000);
+      vi.advanceTimersByTime(30000);
     });
 
     expect(container.querySelector("#codigo-administrador").disabled).toBe(false);

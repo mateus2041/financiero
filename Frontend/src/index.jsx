@@ -2,7 +2,7 @@ import React from "react";
 import axios from "axios";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import App from "./App.js";
+import App from "./App.jsx";
 
 const isLoopbackHost = (hostname) =>
   hostname === "localhost" ||

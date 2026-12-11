@@ -4,25 +4,16 @@
   "private": true,
   "dependencies": {
     "axios": "^1.20.0",
-    "chart.js": "^4.5.1",
-    "cors": "^2.8.6",
-    "express": "^5.3.0",
-    "firebase": "^13.0.0",
-    "html2canvas": "^1.4.1",
+    "chart.js": "^4.6.3",
     "html2pdf.js": "^0.14.0",
-    "jspdf": "^4.2.1",
-    "mysql2": "^3.24.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4",
-    "react-scripts": "5.0.1"
+    "react-router-dom": "^7.18.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "prebuild": "node scripts/prepare-html2pdf-sourcemaps.js",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "start": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build",
+    "test": "vitest run"
   },
   "browserslist": {
     "production": [
@@ -37,6 +28,9 @@
     ]
   },
   "devDependencies": {
-    "static-eval": "^2.1.1"
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^29.1.1",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
