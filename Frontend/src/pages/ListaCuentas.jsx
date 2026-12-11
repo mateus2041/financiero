@@ -9,7 +9,10 @@ import {
   crearMensajeAdmin,
   leerMensajesAdmin,
 } from "../utils/adminMessages";
+<<<<<<< HEAD
 import AssistantModal from "../components/AssistantModal";
+=======
+>>>>>>> 3c1a2cac70f5167762d39335707f73723a3841a3
 import "../styles/ListaCuentas.css";
 import logoProyecto from "../assets/images/logo.jpeg";
 

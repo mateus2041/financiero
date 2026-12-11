@@ -807,7 +807,6 @@ body {
   color: var(--texto-secundario);
   font-size: 12px;
 }
-
 .tabla-asesores th,
 .tabla-asesores td {
   padding: 15px 16px;
