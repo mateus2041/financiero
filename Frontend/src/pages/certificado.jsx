@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import html2pdf from "html2pdf.js";
 import AsistenteMovil from "../components/AsistenteMovil";
 import FinancialSidebar from "../components/FinancialSidebar";
 import AssistantModal from "../components/AssistantModal";
@@ -54,6 +53,7 @@ const CertificadoBancario = () => {
   const [tiposCuentaDisponibles, setTiposCuentaDisponibles] = useState([]);
   const [cargandoCuentas, setCargandoCuentas] = useState(true);
   const [errorCuentas, setErrorCuentas] = useState("");
+  const [errorPdf, setErrorPdf] = useState("");
   const [borradorCertificado, setBorradorCertificado] = useState(usuario);
 
   useModalDismissal(asistenteAbierto, setAsistenteAbierto);
@@ -259,33 +259,40 @@ const CertificadoBancario = () => {
   };
 
   // 🔥 Descargar PDF
-  const descargarPDF = () => {
+  const descargarPDF = async () => {
     if (!certificadoRef.current) return;
 
-    const opciones = {
-      margin: 0.25,
-      filename: `Certificado_${usuario.documento}.pdf`,
-      image: {
-        type: "jpeg",
-        quality: 1,
-      },
-      html2canvas: {
-        scale: 2,
-        useCORS: true,
-        scrollY: 0,
-        backgroundColor: "#ffffff",
-      },
-      jsPDF: {
-        unit: "in",
-        format: "letter",
-        orientation: "portrait",
-      },
-      pagebreak: {
-        mode: ["css"],
-      },
-    };
+    setErrorPdf("");
+    try {
+      const { default: html2pdf } = await import("html2pdf.js/src/index.js");
+      const opciones = {
+        margin: 0.25,
+        filename: `Certificado_${usuario.documento}.pdf`,
+        image: {
+          type: "jpeg",
+          quality: 1,
+        },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          scrollY: 0,
+          backgroundColor: "#ffffff",
+        },
+        jsPDF: {
+          unit: "in",
+          format: "letter",
+          orientation: "portrait",
+        },
+        pagebreak: {
+          mode: ["css"],
+        },
+      };
 
-    html2pdf().set(opciones).from(certificadoRef.current).save();
+      await html2pdf().set(opciones).from(certificadoRef.current).save();
+    } catch (error) {
+      console.error("No se pudo generar el PDF del certificado:", error);
+      setErrorPdf("No se pudo generar el PDF. Inténtalo nuevamente.");
+    }
   };
 
   const abrirEdicion = () => {
@@ -511,6 +518,7 @@ const CertificadoBancario = () => {
           </button>
 
         </div>
+        {errorPdf && <p role="alert">{errorPdf}</p>}
 
       </main>
 

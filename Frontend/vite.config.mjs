@@ -23,6 +23,20 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: "build",
       sourcemap: true,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "pdf-vendor",
+                test: /node_modules[\\/](?:dompurify|html2canvas|jspdf)[\\/]/,
+                maxSize: 400_000,
+                priority: 10,
+              },
+            ],
+          },
+        },
+      },
     },
     test: {
       environment: "jsdom",
